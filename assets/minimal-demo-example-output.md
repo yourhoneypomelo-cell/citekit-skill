@@ -18,7 +18,7 @@ python3 /skills/weekly-skill/scripts/citation_toolkit.py run \
 ```json
 {
   "_illustrative_example": true,
-  "tool": "citekit 1.6.0",
+  "tool": "citekit 1.8.0",
   "case_id": "minimal-demo (synthetic example, not a formal case)",
   "status": "partial",
   "status_reasons": [

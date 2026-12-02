@@ -1,6 +1,6 @@
 # citekit (`weekly-skill`) — Reference and Citation Management Agent Skill
 
-An Agent-callable, zero-dependency Python 3.8+ Skill (`citekit 1.7.0`) for end-to-end academic reference and citation management (**挂得对 · 编得顺 · 收得净 · 对得上**). Designed for reproducible execution inside agent harnesses (including DeepSeek Harness) across Markdown, LaTeX, plain text, DOCX, and multi-format reference libraries.
+An Agent-callable, zero-dependency Python 3.8+ Skill (`citekit 1.8.0`) for end-to-end academic reference and citation management (**挂得对 · 编得顺 · 收得净 · 对得上**). Designed for reproducible execution inside agent harnesses (including DeepSeek Harness) across Markdown, LaTeX, plain text, DOCX, and multi-format reference libraries.
 
 ## Why this Skill exists
 
@@ -11,7 +11,7 @@ General coding agents working without specialized tooling repeatedly fail on fou
 3. **收得净 (Explainable deduplication)**: failing to merge preprint + published versions (`M3`) or bilingual CNKI/Zotero records (`M5`/`M6`), or falsely merging distinct works by the same author (`R2`) or distinct chapters from one edited book (`R3`).
 4. **对得上 (Source verification & claim faithfulness)**: inventing DOIs/fields, claiming `verified` while offline, marking `title_only` or corrupt-PDF claims as `supports`, or missing polarity reversals, scope overclaims, and secondary-citation traps in cross-lingual PDFs.
 
-`citekit 1.7.0` separates **deterministic mechanical precision** (stdlib-only Python scripts) from **semantic judgment** (guided via compact worksheets `placement_guide.txt`, `claim_review.txt`, and `plan.json` / `judge_items.json`).
+`citekit 1.8.0` separates **deterministic mechanical precision** (stdlib-only Python scripts) from **semantic judgment** (guided via compact worksheets `placement_guide.txt`, `claim_review.txt`, and `plan.json` / `judge_items.json`).
 
 ## Architecture & Workflow
 
@@ -35,7 +35,7 @@ General coding agents working without specialized tooling repeatedly fail on fou
    └── audit_{before,after}.json & result.json (JSON-Schema type-checked)
 ```
 
-## Key Capabilities (`citekit 1.7.0`)
+## Key Capabilities (`citekit 1.8.0`)
 
 - **Manuscript formats**: Markdown (incl. `[^1]` footnotes), LaTeX (`\cite*`, `\bibitem`, external `.bib`, `\appendix`), plain text, DOCX (`word/styles.xml`, `footnotes.xml`, `endnotes.xml` anchor-position ordering, tables, `<w:hyperlink>`, `<w:txbxContent>` + `<mc:Fallback>` sync, `marker: docx_sup`, Word/Zotero/EndNote dynamic field detection), plus PDF-only manuscript fallback.
 - **Library formats**: BibTeX/BibLaTeX (`@string`, TeX accents, BIB07 duplicate-key/field detection), RIS, EndNote tagged/XML, CNKI/RefWorks, CSL-JSON, printed reference lists (GB/T numeric & author–year, APA, Vancouver, IEEE), and CSV/TSV/XLSX (strictly rejecting non-bibliographic data tables).

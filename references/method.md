@@ -1,6 +1,6 @@
 # Method, rules, scope and limits
 
-citekit 1.6.0 · Python 3.8+ standard library · installed at `/skills/weekly-skill` · MIT License · GitHub:
+citekit 1.8.0 · Python 3.8+ standard library · installed at `/skills/weekly-skill` · MIT License · GitHub:
 `https://github.com/yourhoneypomelo-cell/citekit-skill` · no network needed except for external verification
 (`api.crossref.org`, `doi.org`, `api.openalex.org`, `export.arxiv.org`, HTTPS, proxy settings honoured, 45 s default budget).
 
