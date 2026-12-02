@@ -42,8 +42,8 @@ def _get(url: str, accept: str = "application/json", timeout: float = 5.0, retri
 _NET = {}
 
 
-def network_available(timeout: float = 3.5) -> bool:
-    """One real HTTPS request (honours HTTPS_PROXY); the answer is cached for the process."""
+def network_available(timeout: float = 2.0) -> bool:
+    """One fast HTTPS request (honours HTTPS_PROXY); the answer is cached for the process."""
     if "ok" in _NET:
         return _NET["ok"]
     t0 = time.time()
@@ -57,6 +57,8 @@ def network_available(timeout: float = 3.5) -> bool:
                     break
         except Exception:
             continue
+        if time.time() - t0 >= 4.0:
+            break
     _NET["ok"], _NET["probe_seconds"] = ok, round(time.time() - t0, 2)
     return ok
 
@@ -566,6 +568,112 @@ _METHOD_SRC_RE = re.compile(
     re.I,
 )
 
+# General bilingual physical/scientific property taxonomy for quantity-referent alignment checks
+_PROP_TAXONOMY = [
+    ("thickness", re.compile(r"\b(?:thick(?:ness)?|layer\s+depth|film\s+depth)\b|厚度|层厚|膜厚", re.I)),
+    ("morphology", re.compile(r"\b(?:morpholog\w*|roughness|turing\s+(?:feature|pattern|ridge)|topograph\w*|ridge[- ]and[- ]valley\s+size|feature\s+size)\b|形貌|粗糙度|脊谷形貌|微观形貌", re.I)),
+    ("spacing", re.compile(r"\b(?:d[- ]?spacing|interlayer\s+spacing|layer\s+spacing|lattice\s+spacing)\b|层间距|晶面间距", re.I)),
+    ("pore_size", re.compile(r"\b(?:pore\s+(?:size|diameter|width)|channel\s+(?:width|diameter)|particle\s+(?:size|diameter)|nanoparticle\s+diameter)\b|孔径|通道直径|粒径", re.I)),
+    ("slip_length", re.compile(r"\b(?:slip\s+length)\b|滑移长度", re.I)),
+    ("pressure", re.compile(r"\b(?:transmembrane\s+pressure|hydraulic\s+pressure|operating\s+pressure|\btmp\b|pressure\s+drop)\b|跨膜压差|压差|操作压力", re.I)),
+    ("flux", re.compile(r"\b(?:flux|permeance|permeability|water\s+throughput)\b|通量|渗透率|渗透系数", re.I)),
+    ("rejection", re.compile(r"\b(?:rejection|selectivity|retention\s+rate|removal\s+efficiency)\b|截留率|选择性|去除率", re.I)),
+    ("modulus", re.compile(r"\b(?:modulus|tensile\s+strength|yield\s+strength|elongation|mechanical\s+strength)\b|拉伸模量|弹性模量|力学强度|抗拉强度", re.I)),
+    ("energy", re.compile(r"\b(?:energy\s+consumption|specific\s+energy|power\s+consumption|energy\s+penalty)\b|能耗|单位能耗|功耗", re.I)),
+    ("adsorption", re.compile(r"\b(?:adsorption|protein\s+fouling|biofilm\s+adhesion)\b|吸附量|吸附", re.I)),
+    ("recovery", re.compile(r"\b(?:recovery|reuse|flux\s+recovery|permeate\s+recovery|water\s+intake)\b|回用|回收率|恢复率|新鲜水消耗", re.I)),
+    ("isoelectric", re.compile(r"\b(?:isoelectric\s+point|zeta\s+potential|\biep\b|\bpH\b)\b|等电点|电位", re.I)),
+    ("temperature", re.compile(r"\b(?:temperature|glass\s+transition|thermal)\b|温度|高温|玻璃化转变", re.I)),
+    ("duration", re.compile(r"\b(?:exposure|duration|operation|lifetime|service\s+life|hours?|months?|years?)\b|暴露|连续运行|寿命|周期|小时|个月", re.I)),
+]
+
+
+def _local_prop_labels(window_text: str) -> list:
+    """Detect scientific properties directly modified in the tight local phrase around a quantity."""
+    hits = []
+    for name, rx in _PROP_TAXONOMY:
+        if rx.search(window_text or ""):
+            hits.append(name)
+    return hits
+
+
+def check_quantity_referents(clause: str, passage: str, full_source: str, claim_q: list) -> list:
+    """General quantity-referent check: when a numeric quantity matches between manuscript and source,
+    compare the physical/scientific property immediately modified by that number on both sides."""
+    if not claim_q or not (full_source or passage):
+        return []
+    src_text = full_source or passage
+    out = []
+    for q in claim_q:
+        m_num = re.match(r"(\d+(?:\.\d+)?)", q)
+        if not m_num:
+            continue
+        num = m_num.group(1)
+        unit = q[len(num):]
+        # Skip bare 4-digit years and plain integers without units
+        if not unit or re.fullmatch(r"(?:19|20)\d\d", num):
+            continue
+        num_rx = re.compile(r"(?<![\d.])" + re.escape(num) + r"(?![\d.])")
+        cm = num_rx.search(clause or "")
+        if not cm:
+            continue
+        # Tight local window around the quantity in manuscript (prefer phrase immediately around the number)
+        c_lo, c_hi = max(0, cm.start() - 18), min(len(clause), cm.end() + 22)
+        c_win = clause[c_lo:c_hi]
+        c_props = _local_prop_labels(c_win)
+        if not c_props:
+            c_lo2, c_hi2 = max(0, cm.start() - 36), min(len(clause), cm.end() + 30)
+            c_win = clause[c_lo2:c_hi2]
+            c_props = _local_prop_labels(c_win)
+        if not c_props:
+            continue
+        # Prefer unit-aware matches in source text before bare-number fallback (avoids small-number collisions like "2 h" vs "2 MPa")
+        u_norm = _norm_unit(unit)
+        u_pat_map = {"%": r"[%％]", "°C": r"(?:°\s*C|℃|°\s*c|\bC\b)", "um": r"(?:μm|µm|um)", "h": r"(?:h\b|hours?\b|hr\b)"}
+        u_pat = u_pat_map.get(u_norm, re.escape(unit))
+        unit_rx = re.compile(r"(?<![\d.])" + re.escape(num) + r"\s*" + u_pat, re.I)
+        s_matches = list(unit_rx.finditer(src_text)) or list(num_rx.finditer(src_text))
+        if not s_matches:
+            continue
+        best_s_win, best_s_props, best_sm, any_overlap = "", [], None, False
+        for sm in s_matches[:15]:
+            # Prefer tight window (mostly preceding 32 chars + following 18 chars in English scientific prose)
+            s_lo, s_hi = max(0, sm.start() - 34), min(len(src_text), sm.end() + 20)
+            s_win = _clean_ws(src_text[s_lo:s_hi])
+            s_props = _local_prop_labels(s_win)
+            if not s_props:
+                s_lo2, s_hi2 = max(0, sm.start() - 55), min(len(src_text), sm.end() + 35)
+                s_win = _clean_ws(src_text[s_lo2:s_hi2])
+                s_props = _local_prop_labels(s_win)
+            if set(c_props) & set(s_props):
+                any_overlap = True
+                best_s_win, best_s_props, best_sm = s_win, s_props, sm
+                break
+            if s_props and not best_s_props:
+                best_s_win, best_s_props, best_sm = s_win, s_props, sm
+        if not best_s_props:
+            continue
+        # Only flag mismatch when BOTH sides identify explicit properties with zero overlap AND
+        # the primary property directly modifying the number differs (e.g. morphology vs thickness)
+        mismatch = not any_overlap and not (set(c_props) & set(best_s_props))
+        # Special guard: if manuscript mentions a secondary context term (e.g., "聚酰胺活性层呈约 95 nm 的纳米脊谷形貌"),
+        # check the immediate ±16-char modifier of the number on both sides to catch exact referent swaps!
+        if best_sm is not None and (not mismatch and (len(c_props) > 1 or len(best_s_props) > 1)):
+            c_tight = _local_prop_labels(clause[max(0, cm.start() - 10):min(len(clause), cm.end() + 18)])
+            s_tight = _local_prop_labels(src_text[max(0, best_sm.start() - 28):min(len(src_text), best_sm.end() + 10)])
+            if c_tight and s_tight and not (set(c_tight) & set(s_tight)):
+                mismatch = True
+                c_props, best_s_props = c_tight, s_tight
+        out.append({
+            "quantity": q,
+            "claim_context": _clean_ws(c_win),
+            "source_context": best_s_win,
+            "claim_properties": c_props,
+            "source_properties": best_s_props,
+            "mismatch": mismatch,
+        })
+    return out
+
 
 def _clean_ws(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "")).strip()
@@ -739,8 +847,11 @@ def claim_evidence(cites: list, corpus, sources: dict, lang: str = "zh") -> list
             if not passage and body_text:
                 _, passage, _ = best_passage(clause, body_text)
             risks = detect_semantic_risks(clause, passage, body_text, e) if body_text else []
+            q_refs = check_quantity_referents(clause, passage, body_text, [q for q in claim_q if q not in missing]) if body_text else []
+            if any(x.get("mismatch") for x in q_refs) and "quantity_referent_mismatch" not in risks:
+                risks.append("quantity_referent_mismatch")
             auto, basis = pre_judge(clause, e, evidence_level, score, claim_q, missing, bool(body_text),
-                                    lang=lang, source_text=body_text, semantic_risks=risks)
+                                    lang=lang, source_text=body_text, semantic_risks=risks, quantity_referents=q_refs)
             rows.append({"citation": c.get("id"), "citation_raw": c.get("raw", ""), "block": c.get("block"),
                          "section": c.get("section", ""),
                          "sentence": sent[:400], "key": e.get("key"),
@@ -750,6 +861,7 @@ def claim_evidence(cites: list, corpus, sources: dict, lang: str = "zh") -> list
                          "shared_terms": (common_src if s_src >= s_meta else common)[:8],
                          "best_passage": passage, "passage_origin": src.get("origin", "") or ("abstract" if body_text else ""),
                          "source_file": src.get("file", ""), "semantic_risks": risks,
+                         "quantity_referent_checks": q_refs,
                          "claim_quantities": claim_q, "claim_numbers_missing_in_source": missing if body_text else [],
                          "auto_judgment": auto, "auto_basis": basis,
                          "judgment": auto, "judgment_basis": basis, "judged_by": "toolkit_rule", "method": "lexical_screen"})
@@ -822,11 +934,12 @@ def _same_unit(a: str, b: str) -> bool:
     return bool(ua) and ua == ub
 
 
-def pre_judge(sentence, e, level, score, claim_q, missing, has_text, lang: str = "zh", source_text: str = "", semantic_risks: list = None):
+def pre_judge(sentence, e, level, score, claim_q, missing, has_text, lang: str = "zh", source_text: str = "", semantic_risks: list = None, quantity_referents: list = None):
     """Conservative rule-based judgment; the agent may confirm or override it with a stated basis."""
     zh = lang == "zh"
     risks = [r for r in (semantic_risks or []) if r != "cross_lingual"]
     is_xling = "cross_lingual" in (semantic_risks or [])
+    q_mismatches = [x for x in (quantity_referents or []) if x.get("mismatch")]
     if claim_q and has_text and missing:
         ev_text = (source_text or e.get('abstract') or e.get('abstract_from_record') or '')[:3000]
         ev_q = claim_quantities(ev_text, {}, is_source=True)
@@ -848,6 +961,15 @@ def pre_judge(sentence, e, level, score, claim_q, missing, has_text, lang: str =
             return ("partial", f"证据不足：数值 {', '.join(missing)} 未见于所引文献摘要（摘要报告的数值：{reported}），需核对全文")
         return ("partial", f"insufficient evidence: {', '.join(missing)} not in abstract (abstract reports: {reported}); check full text")
     if claim_q and has_text and not missing:
+        if q_mismatches:
+            qm = q_mismatches[0]
+            cp = "/".join(qm.get("claim_properties") or [])
+            sp = "/".join(qm.get("source_properties") or [])
+            if zh:
+                return ("partial", f"数值 {qm['quantity']} 见于原文，但所修饰的物理量/所指不同（稿件指向 {cp}，原文指向 {sp}），"
+                                   f"建议保持作者原文并在人工确认项给出建议措辞")
+            return ("partial", f"quantity {qm['quantity']} appears in source, but its modified referent differs "
+                               f"(manuscript: {cp} vs source: {sp}); keep author prose and suggest revised wording for human check")
         if risks:
             rstr = ", ".join(risks)
             if zh:

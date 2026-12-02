@@ -1,6 +1,7 @@
 """Normalization helpers shared by parsers, dedupe, verification and claim matching."""
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from difflib import SequenceMatcher
@@ -32,20 +33,39 @@ def to_halfwidth_punct(text: str) -> str:
     return (text or "").translate(FULL2HALF)
 
 
+_TEX_MARKUP_RE = re.compile(r"\\(?:textit|textbf|emph|mathrm|mathit|textsc|textrm|texttt)\s*\{([^{}]*)\}")
+_TEX_ACCENTS = [
+    (re.compile(re.escape(cmd) + r"\s*\{?\\?([A-Za-z])\}?"), comb)
+    for cmd, comb in {
+        "\\'": "\u0301", "\\`": "\u0300", '\\"': "\u0308", "\\^": "\u0302", "\\~": "\u0303",
+        "\\c": "\u0327", "\\v": "\u030c", "\\u": "\u0306", "\\=": "\u0304", "\\.": "\u0307", "\\H": "\u030b",
+    }.items()
+]
+_TEX_SS_RE = re.compile(r"\\ss\b")
+_TEX_MATH_RE = re.compile(r"\$([^$]*)\$")
+_TEX_CMD_RE = re.compile(r"\\[a-zA-Z]+\s*")
+_NON_TITLE_RE = re.compile(r"[^\w\u3400-\u9fff]+")
+_NON_ALPHA_RE = re.compile(r"[^a-z]")
+
+
 def strip_tex(text: str) -> str:
     """Remove common BibTeX/LaTeX markup from a field value."""
     t = text or ""
-    t = re.sub(r"\\(?:textit|textbf|emph|mathrm|mathit|textsc|textrm|texttt)\s*\{([^{}]*)\}", r"\1", t)
-    accents = {"\\'": "\u0301", "\\`": "\u0300", '\\"': "\u0308", "\\^": "\u0302", "\\~": "\u0303",
-               "\\c": "\u0327", "\\v": "\u030c", "\\u": "\u0306", "\\=": "\u0304", "\\.": "\u0307", "\\H": "\u030b"}
-    for cmd, comb in accents.items():
-        t = re.sub(re.escape(cmd) + r"\s*\{?\\?([A-Za-z])\}?", lambda m, c=comb: unicodedata.normalize("NFC", m.group(1) + c), t)
-    t = t.replace("\\&", "&").replace("\\%", "%").replace("\\_", "_").replace("\\$", "$").replace("~", " ")
-    t = re.sub(r"\\ss\b", "ß", t)
-    t = re.sub(r"\$([^$]*)\$", r"\1", t)
+    if "\\" not in t and "{" not in t and "}" not in t and "$" not in t and "~" not in t:
+        return " ".join(t.split())
+    t = _TEX_MARKUP_RE.sub(r"\1", t)
+    if "\\" in t:
+        for pat, comb in _TEX_ACCENTS:
+            t = pat.sub(lambda m, c=comb: unicodedata.normalize("NFC", m.group(1) + c), t)
+        t = t.replace("\\&", "&").replace("\\%", "%").replace("\\_", "_").replace("\\$", "$")
+        t = _TEX_SS_RE.sub("ß", t)
+    t = t.replace("~", " ")
+    if "$" in t:
+        t = _TEX_MATH_RE.sub(r"\1", t)
     t = t.replace("{", "").replace("}", "")
-    t = re.sub(r"\\[a-zA-Z]+\s*", "", t)
-    return re.sub(r"\s+", " ", t).strip()
+    if "\\" in t:
+        t = _TEX_CMD_RE.sub("", t)
+    return " ".join(t.split())
 
 
 def norm_doi(value: str) -> str:
@@ -81,12 +101,23 @@ def find_arxiv(*values: str) -> str:
     return ""
 
 
+@functools.lru_cache(maxsize=4096)
 def norm_title(title: str) -> str:
     """Case, accent, punctuation and whitespace insensitive key."""
     t = strip_tex(nfkc(title)).lower()
-    t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
-    t = re.sub(r"[^\w\u3400-\u9fff]+", "", t)
+    if not t.isascii():
+        t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
+    t = _NON_TITLE_RE.sub("", t)
     return t.replace("_", "")
+
+
+@functools.lru_cache(maxsize=8192)
+def _title_sim_cached(na: str, nb: str) -> float:
+    sm = SequenceMatcher(None, na, nb)
+    # Strictly below 0.50 caller thresholds (e.g. doi_points_to_other_work < 0.5)
+    if sm.real_quick_ratio() < 0.45 or sm.quick_ratio() < 0.45:
+        return sm.quick_ratio()
+    return sm.ratio()
 
 
 def title_similarity(a: str, b: str) -> float:
@@ -95,7 +126,7 @@ def title_similarity(a: str, b: str) -> float:
         return 0.0
     if na == nb:
         return 1.0
-    return SequenceMatcher(None, na, nb).ratio()
+    return _title_sim_cached(na, nb) if na <= nb else _title_sim_cached(nb, na)
 
 
 def tokens(text: str) -> list:
@@ -117,15 +148,18 @@ def tokens(text: str) -> list:
     return out
 
 
+@functools.lru_cache(maxsize=4096)
 def surname_key(name: str) -> str:
     n = strip_tex(nfkc(name)).strip()
     if not n:
         return ""
     if has_cjk(n):
-        return re.sub(r"\s+", "", n)[:1] + "|" + re.sub(r"\s+", "", n)
+        c = re.sub(r"\s+", "", n)
+        return c[:1] + "|" + c
     sur = parse_name(n)["family"]
-    sur = "".join(c for c in unicodedata.normalize("NFD", sur) if unicodedata.category(c) != "Mn")
-    return re.sub(r"[^a-z]", "", sur.lower())
+    if not sur.isascii():
+        sur = "".join(c for c in unicodedata.normalize("NFD", sur) if unicodedata.category(c) != "Mn")
+    return _NON_ALPHA_RE.sub("", sur.lower())
 
 
 def _split_top_and(s: str) -> list:
@@ -209,6 +243,7 @@ def _split_trailing_particles(given: str) -> tuple:
     return " ".join(toks[:j]), " ".join(toks[j:])
 
 
+@functools.lru_cache(maxsize=4096)
 def surname_core(name: str) -> str:
     """Surname without leading particles, for comparison ('van der Veen' == 'Veen')."""
     fam = (parse_name(name).get("family") or "").lower()

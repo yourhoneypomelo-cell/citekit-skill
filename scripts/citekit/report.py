@@ -57,6 +57,8 @@ REASON_ZH = {
     "a requested edit (plan operation) failed": "有要求的修改未能执行",
     "the final audit still has errors": "终检仍有错误",
     "source verification was requested but no external lookup was possible": "任务要求核验来源，但本次运行无法访问外部数据库",
+    "one or more cited claims are not supported by their sources": "存在原文不支持的论断引用",
+    "one or more cited claims lack abstract/fulltext evidence and remain cannot_judge": "存在缺少摘要/原文证据的引用论断（无法判断）",
 }
 ACTION_ZH = {"insert": "插入引用", "remove": "删除引用", "replace": "替换引用", "move_section": "章节调序", "delete_section": "删除章节", "merge_section": "合并章节"}
 CAND_REASON_ZH = {
@@ -192,6 +194,37 @@ def write_all(run, ms, rr):
         if ignored_nonbib:
             L.append(f"- Non-bibliographic data files intentionally ignored: {', '.join(ignored_nonbib)}")
         L.append("")
+    # Six-action coverage summary table
+    vs = r.get("verification_summary") or {}
+    cs_all = r.get("claim_screen") or {}
+    plan_ops_list = [c.get("op") for c in run.change_log if c.get("stage") == "plan" and c.get("status") == "done"]
+    online_ran = any(not k.startswith("not_checked") and k not in ("lookup_error", "invalid_doi") for k in vs)
+    if zh:
+        L += [
+            "## 六类动作覆盖表", "",
+            "| 动作类别 | 本次状态 | 摘要与证据文件 |",
+            "| --- | --- | --- |",
+            f"| 引用插入与定位 | {'已执行' if any(x in plan_ops_list for x in ('insert', 'set_citation', 'replace')) else '检查完成'} | plan 操作 {len(plan_ops_list)} 项，详见 `manuscript.diff`、`change_log.json` |",
+            f"| 编号更新与交叉引用 | 已执行 | 重排 {num.get('renumbered_entries', 0)} 条，改标 {num.get('marker_changes', 0)} 处，详见 `citation_map.json` |",
+            f"| 文献去重与归并 | 已执行 | 合并 {dd.get('groups_merged', 0)} 组（去重 {dd.get('entries_removed', 0)} 条），待确认 {dd.get('ambiguous_pairs', 0)} 对，详见 `dedupe_report.json` |",
+            f"| 格式转换与字段核查 | 已执行 | 目标规范 `{(r.get('style') or {}).get('target', '')}`，共 {num.get('entries_listed', 0)} 条，详见 `reference_list.txt`、`missing_fields.json` |",
+            f"| 来源核验 | {'已在线核验' if online_ran else '未在线核验/离线'} | 分布 {vs or '无'}，详见 `verification.json`、`provenance.json` |",
+            f"| 论断—来源核对 | {'已核对' if cs_all.get('links') else '无正文引用'} | 共 {cs_all.get('links', 0)} 处（Agent 复核 {cs_all.get('judged_by_agent', 0)} 处），详见 `claim_check.md`、`claim_check.json` |",
+            "",
+        ]
+    else:
+        L += [
+            "## Six-action coverage", "",
+            "| Action | Status | Summary & evidence |",
+            "| --- | --- | --- |",
+            f"| Citation placement | {'applied' if any(x in plan_ops_list for x in ('insert', 'set_citation', 'replace')) else 'checked'} | {len(plan_ops_list)} plan ops; see `manuscript.diff`, `change_log.json` |",
+            f"| Renumbering & cross-refs | applied | {num.get('renumbered_entries', 0)} renumbered, {num.get('marker_changes', 0)} marker edits; see `citation_map.json` |",
+            f"| Deduplication | applied | {dd.get('groups_merged', 0)} groups merged ({dd.get('entries_removed', 0)} removed), {dd.get('ambiguous_pairs', 0)} ambiguous; see `dedupe_report.json` |",
+            f"| Format conversion | applied | style `{(r.get('style') or {}).get('target', '')}`, {num.get('entries_listed', 0)} entries; see `reference_list.txt`, `missing_fields.json` |",
+            f"| Source verification | {'online' if online_ran else 'offline/unverified'} | {vs or 'none'}; see `verification.json`, `provenance.json` |",
+            f"| Claim-to-source check | {'checked' if cs_all.get('links') else 'no body citations'} | {cs_all.get('links', 0)} links ({cs_all.get('judged_by_agent', 0)} agent-reviewed); see `claim_check.md` |",
+            "",
+        ]
     ops = (r.get("plan_operations") or {})
     plan_rows = [c for c in run.change_log if c.get("stage") == "plan"]
     if plan_rows:
@@ -335,6 +368,11 @@ def write_all(run, ms, rr):
         L.append(f"- `{os.path.basename(v['path'])}`：{i18n.ARTIFACT.get(k, v['description'])}" if zh else
                  f"- `{os.path.basename(v['path'])}`: {v['description']}")
     name = "报告.md" if zh else "report.md"
+    body_txt = "\n".join(L) + "\n"
     with open(os.path.join(run.out, name), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("\n".join(L) + "\n")
+        fh.write(body_txt)
     run.art("report", name, "human-readable report of every change, decision and open item")
+    if zh:
+        with open(os.path.join(run.out, "交付说明.md"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(body_txt)
+        run.art("delivery_notes", "交付说明.md", "structured Chinese delivery notes (same audited content as 报告.md)")

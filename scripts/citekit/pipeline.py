@@ -70,6 +70,7 @@ def contract_spec(oc) -> list:
     if isinstance(oc, dict):
         for k, v in oc.items():
             out.append({"name": k, "type": typ(v), "enum": v.get("enum") if isinstance(v, dict) else None,
+                        "description": v if isinstance(v, str) else (v.get("description", "") if isinstance(v, dict) else ""),
                         "children": children(v) if typ(v) == "object" else []})
         return out
     if isinstance(oc, list):
@@ -381,9 +382,12 @@ class Run:
                             "runtime_seconds": round(time.time() - self.t0, 2), "stages": self.stages,
                             "artifact_index": index})
         names = {f["name"] for f in getattr(self, "contract", [])}
-        if "artifacts" not in names:
+        if "artifacts" in names and "artifacts" not in self.result:
             self.result["artifacts"] = index
-        write_json(os.path.join(self.out, "result.json"), self.result)
+        # Keep serialized result.json concise and readable (~6-15 KB); full work tables live in /app/work/dashboard.json
+        compact = {k: v for k, v in self.result.items()
+                   if k not in ("library_index", "uncited_claim_candidates", "placement_guide", "contract_autofill", "artifacts") or k in names}
+        write_json(os.path.join(self.out, "result.json"), compact)
 
     # ------------------------------------------------------------ main
     def run(self):
@@ -838,7 +842,7 @@ class Run:
                          f"{st} | {it.get('first_author','')} | {it.get('year','')} | {(it.get('title') or '')[:55]}")
         write_text(os.path.join(self.work, "library_index.txt"), "\n".join(lines) + "\n")
 
-    OWN_OUTPUTS = re.compile(r"^(?:result\.json|report\.md|报告\.md|manuscript\.diff|.*\.preview\.(?:html|pdf)|.*\.preview-page-\d+\.png|.*\.revised\.[\w]+|references\.(?:bib|ris|json|all\.bib)|"
+    OWN_OUTPUTS = re.compile(r"^(?:result\.json|report\.md|报告\.md|交付说明\.md|manuscript\.diff|.*\.preview\.(?:html|pdf)|.*\.preview-page-\d+\.png|.*\.revised\.[\w]+|references\.(?:bib|ris|json|all\.bib)|"
                              r"reference_list\.txt|citation_map\.json|claim_check\.(?:json|md)|audit_(?:before|after)\.json|"
                              r"change_log\.json|dedupe_report\.json|verification\.json|missing_fields\.json|provenance\.json)$")
 
@@ -1314,10 +1318,11 @@ class Run:
         for e in extra:
             e["citation_number"] = ""
             e.setdefault("extra", {})["note_citekit"] = "not cited in the revised manuscript"
-        write_text(os.path.join(self.out, "references.all.bib"), styles.to_bibtex(lib_entries + extra))
-        rem_note = f", {len(removed_keys)} removed by plan excluded" if removed_keys else ""
-        self.art("library_all", "references.all.bib",
-                 f"full library: the {len(lib_entries)} listed entries plus {len(extra)} uncited records{rem_note}", True)
+        if extra or removed_keys:
+            write_text(os.path.join(self.out, "references.all.bib"), styles.to_bibtex(lib_entries + extra))
+            rem_note = f", {len(removed_keys)} removed by plan excluded" if removed_keys else ""
+            self.art("library_all", "references.all.bib",
+                     f"full library: the {len(lib_entries)} listed entries plus {len(extra)} uncited records{rem_note}", True)
         self.art("library_ris", "references.ris", "synchronized library, RIS", True)
         self.art("library_json", "references.json", "synchronized library, CSL-JSON", True)
         self.art("reference_list", "reference_list.txt", f"formatted reference list ({styles.resolve_style(style)})", True)
@@ -1444,6 +1449,41 @@ class Run:
                     break
         html = self.html_preview(path)
         if not soffice:
+            # Fallback to headless Chromium/Chrome/Edge print-to-pdf when available
+            browser = (
+                shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
+                or shutil.which("chrome") or shutil.which("msedge")
+            )
+            if not browser:
+                for bpath in (
+                    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+                    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+                    "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome",
+                ):
+                    if os.path.isfile(bpath):
+                        browser = bpath
+                        break
+            if browser and html and os.path.isfile(html):
+                try:
+                    import pathlib, tempfile
+                    pdf = os.path.splitext(path)[0] + ".pdf"
+                    html_uri = pathlib.Path(html).resolve().as_uri()
+                    with tempfile.TemporaryDirectory() as br_prof:
+                        subprocess.run(
+                            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+                             "--disable-dev-shm-usage", "--no-pdf-header-footer",
+                             f"--user-data-dir={br_prof}",
+                             f"--print-to-pdf={os.path.abspath(pdf)}", html_uri],
+                            capture_output=True, timeout=45,
+                        )
+                    if os.path.isfile(pdf) and os.path.getsize(pdf) > 500:
+                        self.art("preview_pdf", os.path.basename(pdf), "rendered PDF preview of the revised DOCX (browser print)")
+                        pngs = self._render_pdf_pngs(pdf, max_pages=6)
+                        self.result["preview"] = {"status": "rendered", "renderer": os.path.basename(browser),
+                                                  "path": pdf, "html": html, **({"pngs": pngs} if pngs else {})}
+                        return
+                except (OSError, subprocess.TimeoutExpired, Exception):
+                    pass
             self.result["preview"] = {"status": "html_only", "detail": "no office renderer (soffice) found in this environment",
                                       "html": html}
             self.problems.append({"type": "preview_missing", "detail": "DOCX preview PDF not produced: no soffice"})
@@ -1701,7 +1741,7 @@ class Run:
     _DISALLOWED_EVIDENCE_BASENAMES = {
         "case.json", "task.md", "plan.json", "judgments.json", "judge_items.json",
         "result.json", "result_overrides.json", "claim_review.txt", "library_index.txt",
-        "manuscript.diff", "report.md", "报告.md",
+        "manuscript.diff", "report.md", "报告.md", "交付说明.md",
     }
     _ALLOWED_JUDGMENTS = {"supports", "partial", "background_only", "does_not_support", "cannot_judge"}
 
@@ -1792,6 +1832,10 @@ class Run:
             pass_txt = re.sub(r"\s+", " ", (r.get("best_passage") or r.get("entry") or "")).strip()[:650]
             risks_s = ",".join(r.get("semantic_risks") or []) or "-"
             miss_s = ",".join(r.get("claim_numbers_missing_in_source") or []) or "-"
+            qmis = [x for x in (r.get("quantity_referent_checks") or []) if x.get("mismatch")]
+            if qmis:
+                qm = qmis[0]
+                risks_s += f" [QTY_REF:{qm['quantity']} claim={qm['claim_properties']} vs src={qm['source_properties']}]"
             sent_s = re.sub(r"\s+", " ", (r.get("sentence") or "")).strip()[:160]
             return f"{r['citation']}|{r['key']}|{r['evidence_level']}|{rule_tag or r['judgment']}|{miss_s}|{risks_s}|{sent_s}|{pass_txt}"
 
@@ -1826,14 +1870,18 @@ class Run:
         missing_claim_srcs = []
         seen_mcs = set()
         for r in rows:
+            num_tag = f"[{r['number']}] " if r.get("number") not in (None, "") else ""
             if r["judgment"] == "does_not_support":
-                num_tag = f"[{r['number']}] " if r.get("number") not in (None, "") else ""
                 self.problems.append({"type": "needs_human_check", "key": r["key"], "citation": r["citation"],
                                       "detail": f"claim not supported by the cited work: '{r['sentence'][:90]}' -> "
                                                 f"{num_tag}{r['key']}: {r['judgment_basis']}"})
-            if consistency_asked and r["judgment"] == "cannot_judge" and r["evidence_level"] == "title_only":
+            elif r["judgment"] == "partial":
+                self.problems.append({"type": "needs_human_check", "key": r["key"], "citation": r["citation"],
+                                      "detail": f"claim partially supported (needs wording/scope check): '{r['sentence'][:90]}' -> "
+                                                f"{num_tag}{r['key']}: {r['judgment_basis']}"})
+            elif r["judgment"] == "cannot_judge" and (consistency_asked or r.get("claim_quantities")):
                 k = r.get("key") or ""
-                if k not in seen_mcs:
+                if r["evidence_level"] == "title_only" and k not in seen_mcs:
                     seen_mcs.add(k)
                     missing_claim_srcs.append({
                         "key": k,
@@ -1841,6 +1889,10 @@ class Run:
                         "citation": r.get("citation"),
                         "reason": "no abstract or full-text source provided for claim verification",
                     })
+                elif r["evidence_level"] != "title_only":
+                    self.problems.append({"type": "needs_human_check", "key": k, "citation": r["citation"],
+                                          "detail": f"claim cannot be judged automatically: '{r['sentence'][:90]}' -> "
+                                                    f"{num_tag}{k}: {r['judgment_basis']}"})
         if missing_claim_srcs:
             self.result["missing_claim_sources"] = missing_claim_srcs
             for mcs in missing_claim_srcs:
@@ -2046,6 +2098,21 @@ class Run:
                             "doi_not_found", "doi_points_to_other_work", "not_found_by_search")
             for v in vres
         )
+        if unverified and (verify_asked or any(v.get("doi") for v in (vres or []))):
+            n_unv = sum(1 for v in (vres or []) if v["status"].startswith("not_checked"))
+            self.problems.append({
+                "type": "needs_human_check",
+                "detail": f"{n_unv} reference record(s) were not verified against online registries (offline or budget limit); confirm authenticity before publication",
+            })
+            self.result["problems"] = self.problems
+            self.result["needs_human_check"] = [p for p in self.problems if p["type"] in (
+                "needs_human_check", "source_verification", "plan_op_failed", "library_parse_issue",
+                "reference_list_issue", "preview_missing")]
+        cc_counts = ((self.result.get("claim_screen") or {}).get("judgments") or {})
+        consistency_asked = bool((self.result.get("claim_screen") or {}).get("requested"))
+        has_bad_claims = bool(cc_counts.get("does_not_support", 0))
+        has_partial_claims = bool(cc_counts.get("partial", 0))
+        has_unjudged_numeric = bool(self.result.get("missing_claim_sources"))
         reasons = []
         if ms is None or rr is None:
             status = "failed"
@@ -2061,6 +2128,10 @@ class Run:
                 reasons.append("the final audit still has errors")
             if verify_asked and unverified:
                 reasons.append("source verification was requested but no external lookup was possible")
+            if has_bad_claims and (consistency_asked or ((self.result.get("claim_screen") or {}).get("judged_by_agent", 0) > 0)):
+                reasons.append("one or more cited claims are not supported by their sources")
+            if consistency_asked and has_unjudged_numeric:
+                reasons.append("one or more cited claims lack abstract/fulltext evidence and remain cannot_judge")
             edit_actions = [a for a in ("insert", "remove", "replace", "move_section") if a in (found or {}).get("options", {}).get("actions", [])]
             if library_only:
                 edit_actions = [a for a in edit_actions if a == "remove"]
@@ -2068,7 +2139,7 @@ class Run:
                 reasons.append("the task asks for edits (" + ", ".join(edit_actions) + ") but no plan was applied in this run")
             if reasons:
                 status = "partial"
-            elif self.problems:
+            elif self.problems or has_partial_claims:
                 status = "success_with_warnings"
             else:
                 status = "success"
@@ -2120,6 +2191,8 @@ class Run:
         (r"missing_field", "missing_fields"),
         (r"manuscript_diff|\bdiff\b|差异", "manuscript_diff"),
         (r"provenance|snapshot|溯源", "provenance"),
+        (r"dedup|duplicate|去重|merge", "dedupe_report"),
+        (r"delivery_notes|交付说明", "delivery_notes"),
         (r"(?:^|_)report$|^报告$|summary_md|audit_report", "report"),
         (r"manuscript|draft|revised|稿|正文|document|target|artifact|product|产物|成品|output_file", "manuscript"),
         (r"reference_list|bibliograph|参考文献表|文献表|ref_list|formatted", "reference_list"),
@@ -2127,7 +2200,6 @@ class Run:
         (r"citation_map|number|编号|renumber", "citation_map"),
         (r"source|mapping|evidence|来源|映射|claim|论断|support", "claim_check"),
         (r"change|修改|log|record|记录|version", "change_log"),
-        (r"dedup|duplicate|去重|merge", "dedupe_report"),
         (r"verif|核验|authentic|真实", "verification"),
         (r"audit|check|检查|qa", "audit_after"),
     ]
@@ -2193,7 +2265,7 @@ class Run:
             return {"path": val, "artifact": origin}, origin
         return val, origin
 
-    def contract_value(self, name: str, typ: str):
+    def contract_value(self, name: str, typ: str, desc: str = ""):
         """Return (value, origin) for a contract field from what this run produced, strictly honoring typ."""
         low = name.lower()
         if typ == "boolean":
@@ -2220,8 +2292,13 @@ class Run:
                 if cand_art in self.artifacts and os.path.exists(self.artifacts[cand_art]["path"]):
                     art_path = (self.artifacts[cand_art]["path"], cand_art)
                     break
-        if typ in ("string", "") and art_path and not re.search(r"unresolv|human|confirm|人工|未决|gap|缺口|missing(?!_field)|缺失|fail|失败|"
-                                                                r"issue|problem|warning|异常", low):
+        wants_path = bool(re.search(r"\b(?:path|file|filepath)\b|\.(?:json|txt|md|bib|ris|docx|tex)\b|路径|文件", desc or "", re.I))
+        inline_pref = (typ == "") and (not wants_path) and bool(re.search(
+            r"reference_list|source_mapping|change_log|unresolved|claim_check|dedupe_report|verification", low
+        ))
+        if typ in ("string", "") and art_path and not inline_pref and not re.search(
+            r"unresolv|human|confirm|人工|未决|gap|缺口|missing(?!_field)|缺失|fail|失败|issue|problem|warning|异常", low
+        ):
             return art_path
         if typ in ("integer", "number") and re.search(r"count|num|total", low) and re.search(r"ref|entr|list|cite", low):
             return int((self.result.get("numbering") or {}).get("entries_listed", 0)), "numbering"
@@ -2330,7 +2407,7 @@ class Run:
                     filled[f"{n}.{ch['name']}"] = origin
                 self.result[n] = obj
                 continue
-            v, origin = self.contract_value(n, f["type"])
+            v, origin = self.contract_value(n, f["type"], f.get("description", ""))
             if v is None:
                 v = self._default_for_type(f.get("type", ""))
                 origin = "artifact_index"
