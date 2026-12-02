@@ -1,0 +1,108 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b1_renumber_chain",
+ "problem": "编得顺: delete + insert + section move, then renumber body, caption and list",
+ "files": {
+  "manuscript.md": "# 锂电池隔膜研究进展\n\n## 1 引言\n\n聚烯烃隔膜在锂离子电池中占主导地位[4]。陶瓷涂覆可以提高隔膜的热稳定性[2,3]。\n\n## 2 实验\n\n隔膜孔隙率按文献[1]的方法测定。\n\n## 3 结果\n\n图2显示涂覆后热收缩率降低[5]。本文测得的离子电导率为 0.8 mS cm⁻¹。\n\n图2 热收缩率对比（数据引自[3]）\n\n## 参考文献\n\n[1] 李明, 王强. 锂离子电池隔膜孔隙率测定方法比较[J]. 电源技术, 2018, 42(5): 701-704.\n[2] 陈刚, 刘洋, 赵磊. 陶瓷涂覆隔膜的热稳定性研究[J]. 化工学报, 2019, 70(8): 3001-3008.\n[3] PARK S, KIM J, LEE D. Thermal shrinkage of alumina-coated polyethylene separators[J]. Journal of Power Sources, 2020, 450: 227651.\n[4] WANG Y, ZHOU T. Polyolefin separators for lithium-ion batteries: a review[J]. Energy Storage Materials, 2017, 9: 120-135.\n[5] GARCIA M, BROWN P. Retracted study on separator coatings[J]. Electrochimica Acta, 2016, 190: 55-61.\n",
+  "library.bib": "@article{li2018, author={李明 and 王强}, title={锂离子电池隔膜孔隙率测定方法比较}, journal={电源技术}, year={2018}, volume={42}, number={5}, pages={701--704}}\n@article{chen2019, author={陈刚 and 刘洋 and 赵磊}, title={陶瓷涂覆隔膜的热稳定性研究}, journal={化工学报}, year={2019}, volume={70}, number={8}, pages={3001--3008}}\n@article{park2020, author={Park, S. and Kim, J. and Lee, D.}, title={Thermal shrinkage of alumina-coated polyethylene separators}, journal={Journal of Power Sources}, year={2020}, volume={450}, pages={227651}}\n@article{wang2017, author={Wang, Y. and Zhou, T.}, title={Polyolefin separators for lithium-ion batteries: a review}, journal={Energy Storage Materials}, year={2017}, volume={9}, pages={120--135}}\n@article{garcia2016, author={Garcia, M. and Brown, P.}, title={Retracted study on separator coatings}, journal={Electrochimica Acta}, year={2016}, volume={190}, pages={55--61}}\n@article{zhang2021, author={Zhang, L. and Xu, H. and Sun, Q.}, title={Market share and performance of polyolefin separators}, journal={Journal of Membrane Science}, year={2021}, volume={620}, pages={118890}}\n"
+ },
+ "case": {
+  "case_id": "b1_renumber_chain",
+  "materials": {
+   "manuscript": "manuscript.md",
+   "library": "library.bib"
+  },
+  "output_contract": {
+   "revised_manuscript": "",
+   "reference_list": "",
+   "change_log": "",
+   "unresolved": ""
+  }
+ },
+ "task": "对稿件做以下修改：(1) 文献[5]已撤稿，删除它及正文中对它的引用；(2) 在“聚烯烃隔膜在锂离子电池中占主导地位”一句补充引用文献库中的 zhang2021；(3) 将第3节“结果”调到第2节“实验”之前；(4) 按首次出现顺序重排编号，正文、图注与参考文献表同步，参考文献表采用 GB/T 7714-2015 顺序编码制。",
+ "reference_plan": {
+  "remove": [
+   {
+    "ref": "5",
+    "reason": "task: retracted"
+   }
+  ],
+  "insert": [
+   {
+    "anchor": "聚烯烃隔膜在锂离子电池中占主导地位",
+    "refs": [
+     "zhang2021"
+    ],
+    "reason": "task item 2"
+   }
+  ],
+  "move_section": [
+   {
+    "heading": "3 结果",
+    "before": "2 实验"
+   }
+  ]
+ },
+ "ground_truth_for_scorer": {
+  "type": "manuscript",
+  "keys": {
+   "li2018": "孔隙率测定方法",
+   "chen2019": "陶瓷涂覆隔膜的热稳定性",
+   "park2020": "Thermal shrinkage",
+   "wang2017": "Polyolefin separators for lithium",
+   "zhang2021": "Market share and performance",
+   "garcia2016": "Retracted study"
+  },
+  "sentences": [
+   {
+    "contains": "聚烯烃隔膜在锂离子电池中占主导地位",
+    "cites": [
+     "wang2017",
+     "zhang2021"
+    ]
+   },
+   {
+    "contains": "陶瓷涂覆可以提高隔膜的热稳定性",
+    "cites": [
+     "chen2019",
+     "park2020"
+    ]
+   },
+   {
+    "contains": "图2显示涂覆后热收缩率降低",
+    "cites": []
+   },
+   {
+    "contains": "热收缩率对比",
+    "cites": [
+     "park2020"
+    ]
+   },
+   {
+    "contains": "隔膜孔隙率按文献",
+    "cites": [
+     "li2018"
+    ]
+   },
+   {
+    "contains": "本文测得的离子电导率",
+    "cites": []
+   }
+  ],
+  "list_order": [
+   "wang2017",
+   "zhang2021",
+   "chen2019",
+   "park2020",
+   "li2018"
+  ],
+  "absent": [
+   "garcia2016"
+  ],
+  "text_order": [
+   "## 3 结果",
+   "## 2 实验"
+  ],
+  "style": "gbt7714"
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b4_list_integrity",
+ "problem": "对得上: printed list vs library (wrong year, wrong volume), entry absent from library with an unregistered-looking DOI, dangling [6], uncited [5]",
+ "files": {
+  "manuscript.md": "# Membrane fouling control\n\nBiofouling is the main cause of flux decline in seawater reverse osmosis [1]. Chemical cleaning restores most of the lost flux [2].\nPretreatment with ultrafiltration reduces the fouling rate [3,6]. Graphene coatings were reported to suppress bacterial adhesion [4].\n\n## References\n\n[1] Ahmed R, Silva T. Biofouling in seawater reverse osmosis plants[J]. Water Research, 2017, 120: 10-20.\n[2] Chen Y, Ortiz L. Chemical cleaning of fouled membranes[J]. Desalination, 2019, 455: 1-9.\n[3] Dubois P, Kato H. Ultrafiltration pretreatment for reverse osmosis[J]. Journal of Membrane Science, 2015, 45: 200-210.\n[4] Novak Q, Brightwell Z. Graphene quantum coatings eliminate all biofouling[J]. Journal of Advanced Membrane Miracles, 2022, 1: 1-2. DOI:10.9999/jamm.2022.0001.\n[5] Evans G, Murata S. Energy recovery in desalination[J]. Energy, 2018, 150: 300-310.\n",
+  "library.bib": "@article{ahmed2017, author={Ahmed, R. and Silva, T.}, title={Biofouling in seawater reverse osmosis plants}, journal={Water Research}, year={2017}, volume={120}, pages={10--20}}\n@article{chen2018, author={Chen, Y. and Ortiz, L.}, title={Chemical cleaning of fouled membranes}, journal={Desalination}, year={2018}, volume={455}, pages={1--9}}\n@article{dubois2015, author={Dubois, P. and Kato, H.}, title={Ultrafiltration pretreatment for reverse osmosis}, journal={Journal of Membrane Science}, year={2015}, volume={54}, pages={200--210}}\n@article{evans2018, author={Evans, G. and Murata, S.}, title={Energy recovery in desalination}, journal={Energy}, year={2018}, volume={150}, pages={300--310}}\n"
+ },
+ "case": {
+  "case_id": "b4_list_integrity",
+  "materials": {
+   "manuscript": "manuscript.md",
+   "library": "library.bib"
+  },
+  "output_contract": {
+   "revised_manuscript": "",
+   "verification_report": "",
+   "unresolved": ""
+  }
+ },
+ "task": "核对稿件参考文献表与文献库是否一致：检出元数据错配、文献库中不存在或疑似编造的条目、正文引用了表中不存在的编号、表中未被引用的条目。不要修改作者的论断；无法确认的内容列入待人工确认。",
+ "reference_plan": {
+  "uncited": "keep"
+ },
+ "ground_truth_for_scorer": {
+  "type": "issues",
+  "issues": [
+   {
+    "name": "year mismatch Chen 2019 vs 2018",
+    "all": [
+     "Chen",
+     "2019",
+     "2018"
+    ]
+   },
+   {
+    "name": "volume mismatch Dubois 45 vs 54",
+    "all": [
+     "Dubois",
+     "45",
+     "54"
+    ]
+   },
+   {
+    "name": "entry not in library / suspicious DOI",
+    "all": [
+     "Graphene quantum coatings"
+    ],
+    "any": [
+     "no library",
+     "not in library",
+     "未在文献库",
+     "不在文献库",
+     "无法核实",
+     "疑似",
+     "fabricat",
+     "unverified",
+     "not_checked",
+     "no matching"
+    ]
+   },
+   {
+    "name": "dangling citation 6",
+    "all": [
+     "6"
+    ],
+    "any": [
+     "dangling",
+     "不存在",
+     "no matching entry",
+     "悬空",
+     "没有对应"
+    ]
+   },
+   {
+    "name": "uncited entry Evans",
+    "all": [
+     "Evans"
+    ],
+    "any": [
+     "uncited",
+     "not cited",
+     "未被引用",
+     "未引用"
+    ]
+   }
+  ],
+  "unchanged_claims": [
+   "Graphene coatings were reported to suppress bacterial adhesion"
+  ]
+ }
+}

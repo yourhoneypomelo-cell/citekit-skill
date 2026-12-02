@@ -1,0 +1,15 @@
+{
+  "case_id": "minimal-demo (synthetic example, not a formal case)",
+  "task": "整理稿件引用：按首次出现顺序重排编号，合并重复文献，按 GB/T 7714-2015 输出参考文献表，核验来源并检查正文论断与引用是否对应。",
+  "materials": {
+    "manuscript": "manuscript.md",
+    "library": "library.txt"
+  },
+  "output_contract": {
+    "revised_manuscript": "path to the editable revised manuscript",
+    "reference_list": "formatted list",
+    "source_mapping": "per-citation source records",
+    "change_log": "edits",
+    "unresolved": "items needing human confirmation"
+  }
+}

@@ -1,0 +1,44 @@
+@article{joshi2014,
+  author = {Joshi, R. K. and Carbone, P. and Wang, F. C. and Kravets, V. G. and Su, Y. and Grigorieva, I. V. and Wu, H. A. and Geim, A. K. and Nair, R. R.},
+  title = {Precise and Ultrafast Molecular Sieving Through Graphene Oxide Membranes},
+  journal = {Science}, year = {2014}, volume = {343}, number = {6172}, pages = {752--754},
+  doi = {10.1126/science.1245711}
+}
+@article{wang2020,
+  author = {王明 and 李华},
+  title = {氧化石墨烯膜的制备与应用研究进展},
+  journal = {化工学报}, year = {2020}, volume = {71}, number = {3}, pages = {1001--1010},
+  title_en = {Progress in preparation and application of graphene oxide membranes}
+}
+@article{wang2020en,
+  author = {Wang, Ming and Li, Hua},
+  title = {Progress in preparation and application of graphene oxide membranes},
+  journal = {CIESC Journal}, year = {2020}, volume = {71}, number = {3}, pages = {1001--1010}
+}
+@article{shannon2008,
+  author = {Shannon, Mark A. and Bohn, Paul W. and Elimelech, Menachem and Georgiadis, John G. and Mari{\~n}as, Benito J. and Mayes, Anne M.},
+  title = {Science and technology for water purification in the coming decades},
+  journal = {Nature}, year = {2008}, volume = {452}, number = {7185}, pages = {301--310},
+  doi = {10.1038/nature06599}
+}
+@misc{smith2019arxiv,
+  author = {Smith, John and Lee, Kim},
+  title = {Deep Learning for Membrane Fouling Prediction},
+  year = {2019}, eprint = {1907.01234}, archivePrefix = {arXiv}
+}
+@article{smith2020,
+  author = {Smith, John and Lee, Kim},
+  title = {Deep learning for membrane fouling prediction},
+  journal = {Water Research}, year = {2020}, volume = {170}, pages = {115342}
+}
+@article{lau2012,
+  author = {Lau, W. J. and Ismail, A. F. and Misdan, N. and Kassim, M. A.},
+  title = {A recent progress in thin film composite membrane: A review},
+  journal = {Desalination}, year = {2012}, volume = {287}, pages = {190--199},
+  doi = {10.1016/j.desal.2011.04.004}
+}
+@article{smith2015,
+  author = {Smith, John and Brown, Alan},
+  title = {Ceramic membranes for oil-water separation},
+  journal = {Journal of Membrane Science}, year = {2015}, volume = {480}, pages = {1--10}
+}

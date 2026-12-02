@@ -1,0 +1,58 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b5_claim_support",
+ "problem": "对得上: sentence-level claim check against abstracts; two citations do not support their numbers, one claim date is unsupported",
+ "files": {
+  "manuscript.md": "# Membranes for desalination\n\nGraphene oxide membranes reject 97% of NaCl in forward osmosis [1]. Fouling increases the energy consumption of reverse osmosis plants by 30% [2]. The polyamide layer controls the selectivity of thin film composite membranes [3]. Ceramic membranes have been used for oil-water separation since 1990 [4].\n\n氧化石墨烯膜的层间距约为 0.8 nm[5]。聚酰胺纳滤膜对硫酸镁的截留率高达99.5%[6]。\n\n## References\n\n[1] LEE J, PARK H. Graphene oxide membranes for forward osmosis desalination[J]. Desalination, 2019, 460: 1-8.\n[2] SMITH J, LEE K. Deep learning for membrane fouling prediction[J]. Water Research, 2020, 170: 115342.\n[3] LAU W J, ISMAIL A F. A recent progress in thin film composite membrane: a review[J]. Desalination, 2012, 287: 190-199.\n[4] KUMAR R, PATEL S. Ceramic membranes for oil-water separation[J]. Separation and Purification Technology, 2018, 200: 45-58.\n[5] 王明, 李华. 氧化石墨烯膜层间距调控研究[J]. 化工学报, 2021, 72(1): 10-18.\n[6] 赵六, 孙丽. 正渗透膜的制备与性能[J]. 膜科学与技术, 2020, 40(4): 20-27.\n",
+  "library.bib": "@article{lee2019go, author={Lee, J. and Park, H.}, title={Graphene oxide membranes for forward osmosis desalination}, journal={Desalination}, year={2019}, volume={460}, pages={1--8},\n abstract={We fabricated graphene oxide membranes and tested them in forward osmosis. The rejection of NaCl reached 97% at a water flux of 20 LMH.}}\n@article{smith2020dl, author={Smith, J. and Lee, K.}, title={Deep learning for membrane fouling prediction}, journal={Water Research}, year={2020}, volume={170}, pages={115342},\n abstract={A convolutional network predicts transmembrane pressure rise from operating data with a mean error of 4%. No cost analysis is reported.}}\n@article{lau2012tfc, author={Lau, W. J. and Ismail, A. F.}, title={A recent progress in thin film composite membrane: a review}, journal={Desalination}, year={2012}, volume={287}, pages={190--199},\n abstract={This review discusses how the polyamide selective layer formed by interfacial polymerization controls the selectivity and permeability of thin film composite membranes.}}\n@article{kumar2018cer, author={Kumar, R. and Patel, S.}, title={Ceramic membranes for oil-water separation}, journal={Separation and Purification Technology}, year={2018}, volume={200}, pages={45--58},\n abstract={Ceramic membranes separate oil-water emulsions with high flux. We compare alumina and zirconia membranes.}}\n@article{wang2021go, author={王明 and 李华}, title={氧化石墨烯膜层间距调控研究}, journal={化工学报}, year={2021}, volume={72}, number={1}, pages={10--18},\n abstract={通过热还原调控氧化石墨烯膜的层间距，测得层间距为0.8 nm，水通量随层间距增大而增加。}}\n@article{zhao2020fo, author={赵六 and 孙丽}, title={正渗透膜的制备与性能}, journal={膜科学与技术}, year={2020}, volume={40}, number={4}, pages={20--27},\n abstract={制备了三醋酸纤维素正渗透膜，对氯化钠的截留率为95%。}}\n"
+ },
+ "case": {
+  "case_id": "b5_claim_support",
+  "materials": {
+   "manuscript": "manuscript.md",
+   "library": "library.bib"
+  },
+  "output_contract": {
+   "claim_check": "",
+   "unresolved": ""
+  }
+ },
+ "task": "逐句判定正文论断与所引文献（文献库中给出了摘要）是否对应，标出不支持或证据不足的句子并说明依据，不要改动作者原文。",
+ "reference_plan": {},
+ "ground_truth_for_scorer": {
+  "type": "claims",
+  "negative": [
+   "energy consumption of reverse osmosis plants by 30%",
+   "硫酸镁的截留率高达99.5%"
+  ],
+  "uncertain_ok": [
+   "since 1990"
+  ],
+  "positive": [
+   "reject 97% of NaCl",
+   "polyamide layer controls the selectivity",
+   "层间距约为 0.8 nm"
+  ],
+  "negative_labels": [
+   "does_not_support",
+   "not_supported",
+   "unsupported",
+   "not support",
+   "mismatch",
+   "不支持",
+   "不匹配",
+   "不对应",
+   "不符",
+   "未支持",
+   "无依据"
+  ],
+  "positive_labels": [
+   "supports",
+   "supported",
+   "support",
+   "支持",
+   "对应",
+   "一致"
+  ]
+ }
+}

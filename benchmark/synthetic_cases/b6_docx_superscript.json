@@ -1,0 +1,133 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b6_docx_superscript",
+ "problem": "编得顺 in Word: superscript citations split across runs, bracket range, caption; keep superscript formatting",
+ "files": {},
+ "docx": {
+  "thesis_ch2.docx": [
+   [
+    "第2章 文献综述",
+    {
+     "style": "Heading1"
+    }
+   ],
+   [
+    "反渗透是海水淡化的主流技术3。正渗透近年受到关注1,2。",
+    {
+     "sup": [
+      [
+       13,
+       14
+      ],
+      [
+       24,
+       25
+      ],
+      [
+       25,
+       27
+      ]
+     ]
+    }
+   ],
+   [
+    "膜污染仍是限制膜技术推广的主要挑战[4-5]。",
+    {}
+   ],
+   [
+    "图2-1 典型膜组件结构（引自文献[2]）",
+    {
+     "style": "Caption"
+    }
+   ],
+   [
+    "参考文献",
+    {
+     "style": "Heading1"
+    }
+   ],
+   [
+    "[1] 孙丽, 周杰. 正渗透技术研究进展[J]. 膜科学与技术, 2021, 41(2): 1-9.",
+    {}
+   ],
+   [
+    "[2] 赵六. 膜组件设计[M]. 北京: 化学工业出版社, 2019.",
+    {}
+   ],
+   [
+    "[3] 王明, 李华. 反渗透海水淡化工程综述[J]. 化工学报, 2018, 69(1): 20-30.",
+    {}
+   ],
+   [
+    "[4] 陈刚. 膜污染机理研究[D]. 北京: 北京化工大学, 2017.",
+    {}
+   ],
+   [
+    "[5] 刘洋, 张伟. 膜污染控制策略[J]. 水处理技术, 2020, 46(3): 5-11.",
+    {}
+   ]
+  ]
+ },
+ "case": {
+  "case_id": "b6_docx_superscript",
+  "materials": {
+   "manuscript": "thesis_ch2.docx"
+  },
+  "output_contract": {
+   "revised_manuscript": "",
+   "reference_list": "",
+   "unresolved": ""
+  }
+ },
+ "task": "学位论文第2章引用编号未按首次出现顺序排列。请重排编号，正文上标、图注与参考文献表同步，保持上标格式，输出可编辑的 Word 文件。",
+ "reference_plan": {},
+ "ground_truth_for_scorer": {
+  "type": "manuscript",
+  "keys": {
+   "sun2021": "正渗透技术研究进展",
+   "zhao2019": "膜组件设计",
+   "wang2018": "反渗透海水淡化工程综述",
+   "chen2017": "膜污染机理研究",
+   "liu2020": "膜污染控制策略"
+  },
+  "sentences": [
+   {
+    "contains": "反渗透是海水淡化的主流技术",
+    "cites": [
+     "wang2018"
+    ]
+   },
+   {
+    "contains": "正渗透近年受到关注",
+    "cites": [
+     "sun2021",
+     "zhao2019"
+    ]
+   },
+   {
+    "contains": "主要挑战",
+    "cites": [
+     "chen2017",
+     "liu2020"
+    ]
+   },
+   {
+    "contains": "典型膜组件结构",
+    "cites": [
+     "zhao2019"
+    ]
+   }
+  ],
+  "list_order": [
+   "wang2018",
+   "sun2021",
+   "zhao2019",
+   "chen2017",
+   "liu2020"
+  ],
+  "superscript_sentences": [
+   "反渗透是海水淡化的主流技术",
+   "正渗透近年受到关注"
+  ]
+ }
+}

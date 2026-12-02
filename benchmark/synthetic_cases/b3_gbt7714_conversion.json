@@ -1,0 +1,93 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b3_gbt7714_conversion",
+ "problem": "格式转换与字段补齐: BibTeX of 8 document types to GB/T 7714-2015 numeric",
+ "files": {
+  "library.bib": "@article{f1, author={Smith, John A. and M{\\\"u}ller, Hans and Wang, Li and Garcia, Ana}, title={Membrane distillation for brine treatment}, journal={Desalination}, year={2021}, volume={500}, number={2}, pages={114--120}, doi={10.5555/desal.2021.114}}\n@article{f2, author={王明 and 李华}, title={高分子膜研究}, journal={化工学报}, year={2020}, volume={71}, number={3}, pages={1001--1010}}\n@book{f3, author={张三 and 李四}, title={化工原理}, publisher={化学工业出版社}, address={北京}, year={2015}, edition={3}}\n@phdthesis{f4, author={赵六}, title={膜污染机理研究}, school={北京化工大学}, address={北京}, year={2018}}\n@inproceedings{f5, author={Kumar, R. and Patel, S.}, title={Ceramic membranes for oil-water separation}, booktitle={Proceedings of the International Conference on Membranes}, publisher={IEEE}, address={New York}, year={2018}, pages={45--48}}\n@standard{f6, title={信息与文献 参考文献著录规则}, number={GB/T 7714—2015}, publisher={中国标准出版社}, address={北京}, year={2015}}\n@misc{f7, author={Smith, John and Lee, Kim}, title={Deep learning for membrane fouling prediction}, year={2019}, eprint={1907.01234}, archivePrefix={arXiv}, url={https://arxiv.org/abs/1907.01234}}\n@online{f8, author={国家统计局}, title={2022年国民经济和社会发展统计公报}, url={https://www.stats.gov.cn/sj/zxfb/202302/t20230228_1919011.html}, date={2023-02-28}, urldate={2024-01-10}, year={2023}}\n"
+ },
+ "case": {
+  "case_id": "b3_gbt7714_conversion",
+  "materials": {
+   "library": "library.bib"
+  },
+  "target_style": "GB/T 7714-2015 顺序编码制",
+  "output_contract": {
+   "reference_list": "",
+   "unresolved": ""
+  }
+ },
+ "task": "将文献库按条目顺序转换为 GB/T 7714-2015 顺序编码制参考文献表，保留 DOI、卷期页和文献类型标识，缺失字段不要编造，列出缺失项。",
+ "reference_plan": {},
+ "ground_truth_for_scorer": {
+  "type": "reference_list",
+  "entries": [
+   {
+    "key": "f1",
+    "must": [
+     "SMITH J A",
+     "MÜLLER H",
+     "WANG L",
+     "et al",
+     "Membrane distillation for brine treatment[J]",
+     "Desalination, 2021, 500(2): 114-120",
+     "DOI:10.5555/desal.2021.114"
+    ]
+   },
+   {
+    "key": "f2",
+    "must": [
+     "王明, 李华. 高分子膜研究[J]. 化工学报, 2020, 71(3): 1001-1010"
+    ]
+   },
+   {
+    "key": "f3",
+    "must": [
+     "张三, 李四. 化工原理[M]",
+     "3版",
+     "北京: 化学工业出版社, 2015"
+    ]
+   },
+   {
+    "key": "f4",
+    "must": [
+     "赵六. 膜污染机理研究[D]",
+     "北京: 北京化工大学, 2018"
+    ]
+   },
+   {
+    "key": "f5",
+    "must": [
+     "KUMAR R, PATEL S. Ceramic membranes for oil-water separation[C]",
+     "//Proceedings of the International Conference on Membranes",
+     "New York: IEEE, 2018: 45-48"
+    ]
+   },
+   {
+    "key": "f6",
+    "must": [
+     "信息与文献 参考文献著录规则",
+     "GB/T 7714—2015",
+     "[S]",
+     "北京: 中国标准出版社, 2015"
+    ]
+   },
+   {
+    "key": "f7",
+    "must": [
+     "SMITH J, LEE K. Deep learning for membrane fouling prediction",
+     "1907.01234",
+     "2019"
+    ]
+   },
+   {
+    "key": "f8",
+    "must": [
+     "国家统计局. 2022年国民经济和社会发展统计公报[EB/OL]",
+     "(2023-02-28)",
+     "[2024-01-10]",
+     "https://www.stats.gov.cn/sj/zxfb/202302/t20230228_1919011.html"
+    ]
+   }
+  ]
+ }
+}

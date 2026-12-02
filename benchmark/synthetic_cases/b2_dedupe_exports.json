@@ -1,0 +1,54 @@
+{
+ "_note": "Synthetic test fixture written by the Skill author. All people, titles, journals and DOIs (10.5555 prefix) are invented. Not a platform case and not an answer to one. 'reference_plan' is the edit list an agent derives from 'task'; 'ground_truth_for_scorer' is what score_case.py checks.",
+ "id": "b2_dedupe_exports",
+ "problem": "收得净: Zotero BibTeX + CNKI EndNote + Web of Science RIS of overlapping papers; same-name trap; conference vs journal",
+ "files": {
+  "zotero.bib": "@article{wang2020en, author={Wang, Ming and Li, Hua}, title={Progress in graphene oxide membranes for water treatment}, journal={CIESC Journal}, year={2020}, volume={71}, number={3}, pages={1001--1010}}\n@article{smith2020, author={Smith, John and Lee, Kim}, title={Deep learning for membrane fouling prediction}, journal={Water Research}, year={2020}, volume={170}, pages={115342}, doi={10.5555/wr.2020.115342}}\n@misc{smith2019arxiv, author={Smith, John and Lee, Kim}, title={Deep Learning for Membrane Fouling Prediction}, year={2019}, eprint={1907.01234}, archivePrefix={arXiv}}\n@article{zhangw2020a, author={Zhang, Wei and Liu, Fang}, title={Polyamide membranes for nanofiltration}, journal={Journal of Membrane Science}, year={2020}, volume={601}, pages={117890}}\n@article{zhangw2020b, author={Zhang, Wei and Chen, Bo}, title={Polyamide membranes for forward osmosis}, journal={Desalination}, year={2020}, volume={480}, pages={114370}}\n@inproceedings{kumar2018conf, author={Kumar, R. and Patel, S.}, title={Ceramic membranes for oil-water separation}, booktitle={Proceedings of the International Conference on Membranes}, year={2018}, pages={45--48}}\n@article{kumar2019, author={Kumar, R. and Patel, S.}, title={Ceramic membranes for oil-water separation: an extended study}, journal={Separation and Purification Technology}, year={2019}, volume={210}, pages={300--310}}\n",
+  "cnki.enw": "%0 Journal Article\n%A 王明\n%A 李华\n%T 氧化石墨烯膜在水处理中的研究进展\n%J 化工学报\n%D 2020\n%V 71\n%N 3\n%P 1001-1010\n\n%0 Journal Article\n%A 孙丽\n%A 周杰\n%T 聚酰胺纳滤膜的界面聚合制备\n%J 膜科学与技术\n%D 2021\n%V 41\n%N 2\n%P 55-62\n",
+  "wos.ris": "TY  - JOUR\nAU  - Smith, J.\nAU  - Lee, K.\nTI  - Deep learning for membrane fouling prediction\nJO  - WATER RES\nPY  - 2020\nVL  - 170\nSP  - 115342\nDO  - 10.5555/WR.2020.115342\nER  -\n"
+ },
+ "case": {
+  "case_id": "b2_dedupe_exports",
+  "materials": {
+   "libraries": [
+    "zotero.bib",
+    "cnki.enw",
+    "wos.ris"
+   ]
+  },
+  "output_contract": {
+   "merged_library": "",
+   "merge_log": "",
+   "unresolved": ""
+  }
+ },
+ "task": "三个文献库分别从 Zotero、知网和 Web of Science 导出，内容有重叠。请合并为一个去重后的文献库（BibTeX），对每一次合并说明依据；不能确定是否为同一文献的条目不要合并，列入待人工确认。",
+ "reference_plan": {},
+ "ground_truth_for_scorer": {
+  "type": "library",
+  "groups": [
+   [
+    "Progress in graphene oxide membranes",
+    "氧化石墨烯膜在水处理中的研究进展"
+   ],
+   [
+    "Deep learning for membrane fouling prediction"
+   ]
+  ],
+  "group_sizes": [
+   2,
+   3
+  ],
+  "distinct": [
+   [
+    "Polyamide membranes for nanofiltration",
+    "Polyamide membranes for forward osmosis"
+   ],
+   [
+    "Ceramic membranes for oil-water separation: an extended",
+    "Proceedings of the International Conference"
+   ]
+  ],
+  "final_count": 7
+ }
+}
